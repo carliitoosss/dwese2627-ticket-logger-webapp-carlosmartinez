@@ -48,7 +48,7 @@
             <div class="mb-3">
                 <label for="regionId" class="form-label" th:text="#{msg.province-form.region}">Comunidad Autónoma</label>
 
-                <select id="regionId" th:field="*{regionId}" class="form-select" th:classappend="${#fields.hasErrors('regionSelected')} ? 'is-invalid' : ''">
+                <select id="regionId" th:field="*{regionId}" class="form-select" th:classappend="${#fields.hasErrors('regionId')} ? 'is-invalid' : ''">
 
                     <option value="" th:text="#{msg.province-form.selectRegion}">Selecciona una Comunidad Autónoma</option>
 

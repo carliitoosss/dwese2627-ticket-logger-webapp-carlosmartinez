@@ -1,335 +1,175 @@
-
 package org.iesalixar.daw2.carlosmartinez.dwese2627_ticket_logger_webapp.controllers;
 
+import org.iesalixar.daw2.carlosmartinez.dwese2627_ticket_logger_webapp.dtos.*;
+import org.iesalixar.daw2.carlosmartinez.dwese2627_ticket_logger_webapp.services.*;
+import org.iesalixar.daw2.carlosmartinez.dwese2627_ticket_logger_webapp.exceptions.*;
 import jakarta.validation.Valid;
-import org.iesalixar.daw2.carlosmartinez.dwese2627_ticket_logger_webapp.daos.RegionDAO;
-import org.iesalixar.daw2.carlosmartinez.dwese2627_ticket_logger_webapp.dtos.RegionCreateDTO;
-import org.iesalixar.daw2.carlosmartinez.dwese2627_ticket_logger_webapp.dtos.RegionDTO;
-import org.iesalixar.daw2.carlosmartinez.dwese2627_ticket_logger_webapp.dtos.RegionDetailDTO;
-import org.iesalixar.daw2.carlosmartinez.dwese2627_ticket_logger_webapp.dtos.RegionUpdateDTO;
-import org.iesalixar.daw2.carlosmartinez.dwese2627_ticket_logger_webapp.entities.Region;
-import org.iesalixar.daw2.carlosmartinez.dwese2627_ticket_logger_webapp.mappers.RegionMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.MessageSource;
+import org.springframework.data.domain.*;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
-/**
- * Controlador para gestionar las operaciones CRUD de regiones.
- */
+/** Controlador MVC: validación del formulario, vistas y mensajes internacionalizados. */
 @Controller
 @RequestMapping("/regions")
 public class RegionController {
+    private static final Logger logger = LoggerFactory.getLogger(RegionController.class);
+    private final RegionService regionService;
+    private final MessageSource messageSource;
 
-    private static final Logger logger =
-            LoggerFactory.getLogger(RegionController.class);
+    public RegionController(RegionService regionService, MessageSource messageSource) {
+        this.regionService = regionService;
+        this.messageSource = messageSource;
+    }
 
-    @Autowired
-    private RegionDAO regionDAO;
-
-    // Permite obtener mensajes según el idioma seleccionado.
-    @Autowired
-    private MessageSource messageSource;
-
-    /**
-     * Muestra el listado de todas las regiones.
-     *
-     * @param model Modelo de la vista.
-     * @return Vista con el listado de regiones.
-     */
     @GetMapping
-    public String listRegions(Model model) {
-        logger.info("Obteniendo el listado de regiones.");
-        List<Region> listRegions=null;
-        List<RegionDTO> listRegionsDTOs=null;
+    public String listRegions(
+            @RequestParam(name = "page", defaultValue = "0") int page,
+            @RequestParam(name = "size", defaultValue = "10") int size,
+            @RequestParam(name = "sortField", defaultValue = "name") String sortField,
+            @RequestParam(name = "sortDir", defaultValue = "asc") String sortDir,
+            Model model, Locale locale) {
+        if (size <= 0) size = 10;
+        page = Math.max(0, Math.min(page, Integer.MAX_VALUE / size));
+        if (!Set.of("id", "code", "name").contains(sortField)) sortField = "name";
+        sortDir = "desc".equalsIgnoreCase(sortDir) ? "desc" : "asc";
+        Sort sort = Sort.by(Sort.Direction.fromString(sortDir), sortField);
         try {
-            listRegions = regionDAO.listAllRegions();
-            listRegionsDTOs = RegionMapper.toDTOList(listRegions);
-            logger.info("Se han cargado {} regiones.", listRegionsDTOs.size());
-
+            Page<RegionDTO> result = regionService.list(PageRequest.of(page, size, sort));
+            int lastPage = Math.max(0, result.getTotalPages() - 1);
+            if (page > lastPage) {
+                page = lastPage;
+                result = regionService.list(PageRequest.of(page, size, sort));
+            }
+            model.addAttribute("listRegions", result.getContent());
+            model.addAttribute("totalElements", result.getTotalElements());
+            model.addAttribute("totalPages", result.getTotalPages());
         } catch (Exception e) {
-            logger.error("Error al listar las regiones: {}", e.getMessage());
-
-            model.addAttribute(
-                    "errorMessage",
-                    "Error al obtener el listado de regiones."
-            );
+            logger.error("Error al listar regions", e);
+            model.addAttribute("listRegions", List.of());
+            model.addAttribute("totalElements", 0L);
+            model.addAttribute("totalPages", 0);
+            model.addAttribute("errorMessage", message("list.error", locale));
+            page = 0;
         }
-        model.addAttribute("listReions", listRegionsDTOs);
+        model.addAttribute("currentPage", page);
+        model.addAttribute("pageSize", size);
+        model.addAttribute("sortField", sortField);
+        model.addAttribute("sortDir", sortDir);
+        model.addAttribute("reverseSortDir", "asc".equals(sortDir) ? "desc" : "asc");
         return "views/region/region-list";
     }
 
-    /**
-     * Muestra el formulario para crear una región.
-     *
-     * @param model Modelo de la vista.
-     * @return Vista del formulario.
-     */
     @GetMapping("/new")
-    public String showNewForm(Model model) {
-        logger.info("Mostrando formulario de nueva región.");
-
-        model.addAttribute("region", new RegionCreateDTO(   ));
-
-        return "views/region/region-form";
+    public String showNewForm(Model model, RedirectAttributes redirectAttributes, Locale locale) {
+        model.addAttribute("region", new RegionCreateDTO());
+        return form(model, redirectAttributes, locale);
     }
 
-    /**
-     * Inserta una nueva región, validando los datos y
-     * comprobando que el código no esté duplicado.
-     *
-     * @param regionDTO Región recibida desde el formulario.
-     * @param result Resultado de las validaciones.
-     * @param redirectAttributes Mensajes para la redirección.
-     * @param locale Idioma activo.
-     * @return Vista del formulario o redirección al listado.
-     */
-    @PostMapping("/insert")
-    public String insertRegion(
-            @Valid @ModelAttribute("region") RegionCreateDTO regionDTO,
-            BindingResult result,
-            RedirectAttributes redirectAttributes,
-            Locale locale) {
-
-        logger.info("Insertando región con código {}", regionDTO.getCode());
-
-
-
-        try {
-            // Comprobar los errores de validación.
-            if (result.hasErrors()) {
-                logger.warn("Errores de validación al insertar la región.");
-                return "views/region/region-form";
-            }
-            // Comprobar si el código ya existe.
-            if (regionDAO.existsRegionByCode(regionDTO.getCode())) {
-
-                logger.warn("Ya existe una región con código {}",
-                        regionDTO.getCode());
-
-                String mensaje = messageSource.getMessage(
-                        "msg.region-controller.insert.codeExist",
-                        null,
-                        locale
-                );
-
-                redirectAttributes.addFlashAttribute(
-                        "errorMessage",
-                        mensaje
-                );
-
-                return "redirect:/regions/new";
-            }
-            Region region = RegionMapper.toEntity(regionDTO);
-            // Insertar la nueva región.
-            regionDAO.insertRegion(region);
-
-            logger.info("Región {} insertada correctamente.", region.getCode());
-
-        } catch (Exception e) {
-            logger.error("Error al insertar la región {}: {}",regionDTO.getCode() ,e.getMessage());
-
-            String mensaje = messageSource.getMessage(
-                    "msg.region-controller.insert.error",
-                    null,
-                    locale
-            );
-
-            redirectAttributes.addFlashAttribute(
-                    "errorMessage",
-                    mensaje
-            );
-        }
-
-        return "redirect:/regions";
-    }
-
-    /**
-     * Muestra el formulario de edición de una región.
-     *
-     * @param id Identificador de la región.
-     * @param model Modelo de la vista.
-     * @param redirectAttributes Mensajes para la redirección.
-     * @return Vista del formulario o redirección al listado.
-     */
     @GetMapping("/edit")
-    public String showEditForm(
-            @RequestParam("id") Long id,
-            Model model,
-            RedirectAttributes redirectAttributes) {
-
-        logger.info("Mostrando formulario de edición de región con ID {}", id);
-        Region region=null;
-        RegionUpdateDTO regionDTO=null;
-
+    public String showEditForm(@RequestParam("id") Long id, Model model,
+            RedirectAttributes redirectAttributes, Locale locale) {
         try {
-            region = regionDAO.getRegionById(id);
-            if(region==null){
-                logger.warn("No se encontro la region con ID:{}", id);
-            }
-            regionDTO=RegionMapper.toUpdateDTO(region);
+            model.addAttribute("region", regionService.getForEdit(id));
+            return form(model, redirectAttributes, locale);
+        } catch (ResourceNotFoundException e) {
+            flash(redirectAttributes, "detail.notFound", locale);
         } catch (Exception e) {
-            logger.error("Error al buscar la región con ID {}: {}",
-                    id, e.getMessage());
-
-            redirectAttributes.addFlashAttribute(
-                    "errorMessage",
-                    "No se ha podido encontrar la región."
-            );
+            logger.error("Error al cargar region con ID {}", id, e);
+            flash(redirectAttributes, "edit.error", locale);
         }
-        model.addAttribute("region", regionDTO);
         return "redirect:/regions";
     }
 
-    /**
-     * Actualiza una región, validando los datos y
-     * comprobando que el código no pertenezca a otra región.
-     *
-     * @param regionDTO Región recibida desde el formulario.
-     * @param result Resultado de las validaciones.
-     * @param redirectAttributes Mensajes para la redirección.
-     * @param locale Idioma activo.
-     * @return Vista del formulario o redirección al listado.
-     */
+    @PostMapping("/insert")
+    public String insertRegion(@Valid @ModelAttribute("region") RegionCreateDTO dto,
+            BindingResult result, RedirectAttributes redirectAttributes, Model model, Locale locale) {
+        if (result.hasErrors()) return form(model, redirectAttributes, locale);
+        try {
+            regionService.create(dto);
+            return "redirect:/regions";
+        } catch (DuplicateResourceException e) {
+            flash(redirectAttributes, "insert.codeExist", locale);
+        } catch (ResourceNotFoundException e) {
+            flash(redirectAttributes, "insert.error", locale);
+        } catch (Exception e) {
+            logger.error("Error al insertar region", e);
+            flash(redirectAttributes, "insert.error", locale);
+        }
+        return "redirect:/regions/new";
+    }
+
     @PostMapping("/update")
-    public String updateRegion(
-            @Valid @ModelAttribute("region") RegionUpdateDTO regionDTO,
-            BindingResult result,
-            RedirectAttributes redirectAttributes,
-            Locale locale) {
-
-        logger.info("Actualizando región con ID {}", regionDTO.getId());
-
+    public String updateRegion(@Valid @ModelAttribute("region") RegionUpdateDTO dto,
+            BindingResult result, RedirectAttributes redirectAttributes, Model model, Locale locale) {
+        if (result.hasErrors()) return form(model, redirectAttributes, locale);
         try {
-            // Comprobar los errores de validación.
-            if (result.hasErrors()) {
-                return "views/region/region-form";
-            }
-            // Comprobar si el código pertenece a otra región.
-            if (regionDAO.existsRegionByCodeAndNotId(
-                    regionDTO.getCode(), regionDTO.getId())) {
-
-                logger.warn("El código {} ya pertenece a otra región.",
-                        regionDTO.getCode());
-
-                String mensaje = messageSource.getMessage(
-                        "msg.region-controller.update.codeExist",
-                        null,
-                        locale
-                );
-
-                redirectAttributes.addFlashAttribute(
-                        "errorMessage",
-                        mensaje
-                );
-                return "redirect:/regions/edit?id=" + regionDTO.getId();
-            }
-            // Cargar entidad existente y copiar campos editables desde el DTO
-            Region region = regionDAO.getRegionById(regionDTO.getId());
-            if (region == null) {
-                logger.warn("No se encontró la región con ID {}", regionDTO.getId());
-                String notFound = messageSource.getMessage("msg.region-controller.detail.notFound", null, locale);
-                redirectAttributes.addFlashAttribute("errorMessage", notFound);
-                return "redirect:/regions";
-            }
-            RegionMapper.copyToExistingEntity(regionDTO, region);
-            // Actualizar la región.
-            regionDAO.updateRegion(region);
-
-            logger.info("Región con ID: {} actualizada correctamente.", regionDTO.getId());
-
+            regionService.update(dto);
+            return "redirect:/regions";
+        } catch (DuplicateResourceException e) {
+            flash(redirectAttributes, "update.codeExist", locale);
+        } catch (ResourceNotFoundException e) {
+            flash(redirectAttributes, "detail.notFound", locale);
+            return "redirect:/regions";
         } catch (Exception e) {
-            logger.error("Error al actualizar la región {}: {}", regionDTO.getId(),e.getMessage());
-
-            String mensaje = messageSource.getMessage(
-                    "msg.region-controller.update.error",
-                    null,
-                    locale
-            );
-
-            redirectAttributes.addFlashAttribute(
-                    "errorMessage",
-                    mensaje
-            );
+            logger.error("Error al actualizar region", e);
+            flash(redirectAttributes, "update.error", locale);
         }
-        return "redirect:/regions";
+        return "redirect:/regions/edit?id=" + dto.getId();
     }
 
-    /**
-     * Elimina una región de la base de datos.
-     *
-     * @param id Identificador de la región.
-     * @param redirectAttributes Mensajes para la redirección.
-     * @return Redirección al listado.
-     */
     @PostMapping("/delete")
-    public String deleteRegion(
-            @RequestParam("id") Long id,
-            RedirectAttributes redirectAttributes) {
-
-        logger.info("Eliminando región con ID {}", id);
-
+    public String deleteRegion(@RequestParam("id") Long id,
+            RedirectAttributes redirectAttributes, Locale locale) {
         try {
-            regionDAO.deleteRegion(id);
-
-            logger.info("Región con ID {} eliminada correctamente.", id);
-
+            regionService.delete(id);
+        } catch (ResourceNotFoundException e) {
+            flash(redirectAttributes, "detail.notFound", locale);
         } catch (Exception e) {
-            logger.error("Error al eliminar la región con ID {}: {}",
-                    id, e.getMessage());
-
-            redirectAttributes.addFlashAttribute(
-                    "errorMessage",
-                    "Error al eliminar la región."
-            );
+            logger.error("Error al eliminar region con ID {}", id, e);
+            flash(redirectAttributes, "delete.error", locale);
         }
-
         return "redirect:/regions";
     }
-    /**
-     * Muestra el detalle de una región específica, incluyendo su lista de provincias asociadas.
-     *
-     * @param id Identificador único de la región que se desea consultar.
-     * @param model Modelo de Spring MVC utilizado para pasar datos a la vista.
-     * @param redirectAttributes Objeto para enviar mensajes flash de error o información al redirigir.
-     * @param locale Configuración regional actual del usuario (para internacionalización de mensajes).
-     * @return El nombre de la plantilla Thymeleaf que muestra el detalle de la región
-     * ({@code views/region/region-detail}), o una redirección a {@code /regions} en caso de error.
-     */
+
     @GetMapping("/detail")
-    public String showDetail(@RequestParam("id") Long id,
-                             Model model,
-                             RedirectAttributes redirectAttributes,
-                             Locale locale) {
-        logger.info("Mostrando detalle de la región con ID {}", id);
+    public String showDetail(@RequestParam("id") Long id, Model model,
+            RedirectAttributes redirectAttributes, Locale locale) {
         try {
-            // Cargar la región junto con sus provincias (fetch) para evitar LazyInitializationException
-            Region region = regionDAO.getRegionById(id);
-            if (region == null) {
-                String msg = messageSource.getMessage("msg.region-controller.detail.notFound", null, locale);
-                redirectAttributes.addFlashAttribute("errorMessage", msg);
-                return "redirect:/regions";
-            }
-            RegionDetailDTO regionDTO = RegionMapper.toDetailDTO(region);
-            model.addAttribute("region", regionDTO);
+            model.addAttribute("region", regionService.getDetail(id));
             return "views/region/region-detail";
+        } catch (ResourceNotFoundException e) {
+            flash(redirectAttributes, "detail.notFound", locale);
         } catch (Exception e) {
-            logger.error("Error al obtener el detalle de la región {}: {}", id, e.getMessage(), e);
-            String msg = messageSource.getMessage("msg.region-controller.detail.error", null, locale);
-            redirectAttributes.addFlashAttribute("errorMessage", msg);
+            logger.error("Error al consultar region con ID {}", id, e);
+            flash(redirectAttributes, "detail.error", locale);
+        }
+        return "redirect:/regions";
+    }
+
+    private String form(Model model, RedirectAttributes redirectAttributes, Locale locale) {
+        try {
+            return "views/region/region-form";
+        } catch (Exception e) {
+            logger.error("Error al cargar el formulario de region", e);
+            flash(redirectAttributes, "edit.error", locale);
             return "redirect:/regions";
         }
+    }
+
+    private String message(String suffix, Locale locale) {
+        return messageSource.getMessage("msg.region-controller." + suffix, null, locale);
+    }
+
+    private void flash(RedirectAttributes redirectAttributes, String suffix, Locale locale) {
+        redirectAttributes.addFlashAttribute("errorMessage", message(suffix, locale));
     }
 }

@@ -13,6 +13,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.transaction.annotation.Transactional;
 
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Order;
+import jakarta.persistence.criteria.Path;
+import jakarta.persistence.criteria.Root;
+
 import java.sql.SQLException;
 import java.util.List;
 
@@ -38,6 +44,65 @@ public class RegionDAOImpl implements RegionDAO {
         List<Region> regions = entityManager.createQuery(hql, Region.class).getResultList();
         logger.info("Retrieved {} regions from the database.", regions.size());
         return regions;
+    }
+    /**
+     * Lista una página de regiones.
+     *
+     * @param page página actual (0-based)
+     * @param size número de elementos por página
+     * @param sortField campo por el que se ordenan los resultados (id, code, name).
+     * @param sortDir dirección de ordenación ("asc" o "desc").
+     * @return lista de regiones para esa página
+     */
+    public List<Region> listRegionsPage(
+            int page, int size, String sortField, String sortDir) {
+
+        logger.info(
+                "Listing regions page={}, size={}, sortField={}, sortDir={} from the database.",
+                page, size, sortField, sortDir);
+
+        int offset = page * size;
+
+        // 1. Construcción de Criteria
+        CriteriaBuilder cb = entityManager.getCriteriaBuilder();
+        CriteriaQuery<Region> cq = cb.createQuery(Region.class);
+        Root<Region> root = cq.from(Region.class);
+
+        // 2. Determinar el campo de ordenación permitido (whitelist)
+        Path<?> sortPath;
+        switch (sortField) {
+            case "id" -> sortPath = root.get("id");
+            case "code" -> sortPath = root.get("code");
+            case "name" -> sortPath = root.get("name");
+            default -> {
+                logger.warn(
+                        "Unknown sortField '{}', defaulting to 'name'.",
+                        sortField);
+                sortPath = root.get("name");
+            }
+        }
+
+        // 3. Dirección de ordenación
+        boolean descending = "desc".equalsIgnoreCase(sortDir);
+        // cb.desc y cb.asc son funciones predefinidas de criteria para las ordenaciones
+        Order order = descending ? cb.desc(sortPath) : cb.asc(sortPath);
+
+        // 4. Aplicar ordenación a la query
+        cq.select(root).orderBy(order);
+
+        // 5. Crear TypedQuery, aplicar paginación y ejecutar
+        return entityManager.createQuery(cq)
+                .setFirstResult(offset)
+                .setMaxResults(size)
+                .getResultList();
+    }
+    /**
+     * Devuelve el número total de regiones.
+     */
+    public long countRegions() {
+        String hql = "SELECT COUNT(r) FROM Region r";
+        Long total = entityManager.createQuery(hql, Long.class).getSingleResult();
+        return (total != null) ? total : 0L;
     }
 
     /**

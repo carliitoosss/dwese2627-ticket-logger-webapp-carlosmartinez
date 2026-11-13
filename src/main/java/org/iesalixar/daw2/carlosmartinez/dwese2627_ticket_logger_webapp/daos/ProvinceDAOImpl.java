@@ -11,6 +11,13 @@ import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.JoinType;
+import jakarta.persistence.criteria.Order;
+import jakarta.persistence.criteria.Path;
+import jakarta.persistence.criteria.Root;
 
 import java.util.List;
 
@@ -40,6 +47,73 @@ public class ProvinceDAOImpl implements ProvinceDAO {
         List<Province> provinces = entityManager.createQuery(hql, Province.class).getResultList();
         logger.info("Retrieved {} provinces from the database.",provinces.size());
         return provinces;
+    }
+
+    /**
+     * Lista una página de provincias con su región asociada.
+     *
+     * @param page página actual (0-based)
+     * @param size número de elementos por página
+     * @param sortField campo por el que se ordenan los resultados (id, code, name, region.name).
+     * @param sortDir dirección de ordenación ("asc" o "desc").
+     * @return lista de provincias para esa página
+     */
+    public List<Province> listProvincesPage(
+            int page, int size, String sortField, String sortDir) {
+
+        logger.info(
+                "Listing provinces page={}, size={}, sortField={}, sortDir={} from the database.",
+                page, size, sortField, sortDir);
+
+        int offset = page * size;
+
+        // 1. Construcción de Criteria
+        CriteriaBuilder cb = entityManager.getCriteriaBuilder();
+        CriteriaQuery<Province> cq = cb.createQuery(Province.class);
+        Root<Province> root = cq.from(Province.class);
+
+        // Hacemos fetch de region para que venga cargada (equivalente al JOIN FETCH)
+        root.fetch("region", JoinType.INNER);
+
+        // Join separado para poder usar region.name en ORDER BY
+        Join<Province, Region> regionJoin = root.join("region", JoinType.INNER);
+
+        // 2. Determinar el campo de ordenación permitido (whitelist)
+        Path<?> sortPath;
+        switch (sortField) {
+            case "id" -> sortPath = root.get("id");
+            case "code" -> sortPath = root.get("code");
+            case "name" -> sortPath = root.get("name");
+            case "regionName" -> sortPath = regionJoin.get("name"); // ← region.name
+            default -> {
+                logger.warn(
+                        "Unknown sortField '{}' for Province, defaulting to 'name'.",
+                        sortField);
+                sortPath = root.get("name");
+            }
+        }
+
+        // 3. Dirección de ordenación
+        boolean descending = "desc".equalsIgnoreCase(sortDir);
+        Order order = descending ? cb.desc(sortPath) : cb.asc(sortPath);
+
+        // 4. Aplicar ordenación a la query
+        cq.select(root).orderBy(order);
+
+        // 5. Crear TypedQuery, aplicar paginación y ejecutar
+        return entityManager.createQuery(cq)
+                .setFirstResult(offset)
+                .setMaxResults(size)
+                .getResultList();
+    }
+
+    /**
+     * Devuelve el número total de provincias.
+     */
+    public long countProvinces() {
+        String hql = "SELECT COUNT(p) FROM Province p";
+        Long total = entityManager.createQuery(hql, Long.class).getSingleResult();
+        return (total != null) ? total : 0L;
     }
 
     /**

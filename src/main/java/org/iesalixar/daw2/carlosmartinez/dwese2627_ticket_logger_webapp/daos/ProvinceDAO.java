@@ -17,6 +17,9 @@ public interface ProvinceDAO {
      */
     List<Province> listAllProvinces();
 
+    List<Province> listProvincesPage(int page, int size, String sortField, String sortDir);
+    long countProvinces();
+
     /**
      * Inserta una nueva provincia.
      *

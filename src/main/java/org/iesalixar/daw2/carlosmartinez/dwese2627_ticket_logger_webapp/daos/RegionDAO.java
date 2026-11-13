@@ -3,23 +3,25 @@ package org.iesalixar.daw2.carlosmartinez.dwese2627_ticket_logger_webapp.daos;
 
 import org.iesalixar.daw2.carlosmartinez.dwese2627_ticket_logger_webapp.entities.Region;
 
-import java.sql.SQLException;
 import java.util.List;
 
 public interface RegionDAO {
 
-    List<Region> listAllRegions() throws SQLException;
+    List<Region> listAllRegions();
 
-    void insertRegion(Region region) throws SQLException;
+    List<Region> listRegionsPage(int page, int size, String sortField, String sortDir);
+    long countRegions();
 
-    void updateRegion(Region region) throws SQLException;
+    void insertRegion(Region region);
 
-    void deleteRegion(Long id) throws SQLException;
+    void updateRegion(Region region);
 
-    Region getRegionById(Long id) throws SQLException;
+    void deleteRegion(Long id);
 
-    boolean existsRegionByCode(String code) throws SQLException;
+    Region getRegionById(Long id);
 
-    boolean existsRegionByCodeAndNotId(String code, Long id) throws SQLException;
+    boolean existsRegionByCode(String code);
+
+    boolean existsRegionByCodeAndNotId(String code, Long id);
 
 }

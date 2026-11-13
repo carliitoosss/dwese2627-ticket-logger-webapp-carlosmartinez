@@ -12,7 +12,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 
 public class ProvinceCreateDTO {
-    private long id;
+    private Long id;
 
     @NotBlank(message = "{msg.province.code.notEmpty}")
     @Size(max = 2, message = "{msg.province.code.size}")
