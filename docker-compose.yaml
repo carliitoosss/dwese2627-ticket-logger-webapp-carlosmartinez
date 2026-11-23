@@ -1,4 +1,6 @@
+
 services:
+  # Servicio de base de datos MariaDB
   db:
     image: mariadb:latest
     environment:
@@ -11,5 +13,42 @@ services:
     volumes:
       - db_data:/var/lib/mysql
 
+  # Servicio de nuestra aplicación Spring Boot
+  ticket-logger-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ticket-logger-app
+    restart: unless-stopped
+    depends_on:
+      - db
+    environment:
+      DB_URL: ${DB_URL}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_DRIVER: ${DB_DRIVER}
+      APP_UPLOAD_PATH: ${APP_UPLOAD_PATH}
+      APP_PORT: ${APP_PORT}
+    volumes:
+      - app_uploads:/app/uploads
+
+  # Proxy inverso Nginx con HTTPS
+  proxy:
+    build:
+      context: ./nginx
+      dockerfile: Dockerfile
+    container_name: ticket-logger-proxy
+    restart: unless-stopped
+    depends_on:
+      - ticket-logger-app
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - nginx_certs:/etc/nginx/certs
+
+# Volúmenes persistentes
 volumes:
   db_data:
+  app_uploads:
+  nginx_certs:
