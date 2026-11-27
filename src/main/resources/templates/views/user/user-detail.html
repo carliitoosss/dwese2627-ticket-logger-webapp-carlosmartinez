@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:replace="~{fragments/head :: head(#{app.title})}"></head>
+<body class="d-flex flex-column min-vh-100">
+<header th:replace="~{fragments/header :: header}"></header>
+<main class="form-page"><div class="form-card">
+<div th:replace="~{fragments/alerts :: alerts}"></div>
+<h1 th:text="#{user.detail}"></h1><dl class="row mt-4"><dt class="col-sm-4" th:text="#{id}"></dt><dd class="col-sm-8" th:text="${user.id}"></dd><dt class="col-sm-4" th:text="#{user.email}"></dt><dd class="col-sm-8" th:text="${user.email}"></dd><dt class="col-sm-4" th:text="#{user.active}"></dt><dd class="col-sm-8" th:text="${user.active} ? #{yes} : #{no}"></dd><dt class="col-sm-4" th:text="#{user.accountNonLocked}"></dt><dd class="col-sm-8" th:text="${user.accountNonLocked} ? #{yes} : #{no}"></dd><dt class="col-sm-4" th:text="#{user.lastPasswordChange}"></dt><dd class="col-sm-8" th:text="${user.lastPasswordChange == null ? '—' : #temporals.format(user.lastPasswordChange, 'dd/MM/yyyy HH:mm:ss')}"></dd><dt class="col-sm-4" th:text="#{user.passwordExpiresAt}"></dt><dd class="col-sm-8" th:text="${user.passwordExpiresAt == null ? '—' : #temporals.format(user.passwordExpiresAt, 'dd/MM/yyyy HH:mm:ss')}"></dd><dt class="col-sm-4" th:text="#{user.failedLoginAttempts}"></dt><dd class="col-sm-8" th:text="${user.failedLoginAttempts}"></dd><dt class="col-sm-4" th:text="#{user.emailVerified}"></dt><dd class="col-sm-8" th:text="${user.emailVerified} ? #{yes} : #{no}"></dd><dt class="col-sm-4" th:text="#{user.mustChangePassword}"></dt><dd class="col-sm-8" th:text="${user.mustChangePassword} ? #{yes} : #{no}"></dd><dt class="col-sm-4" th:text="#{msg.user-detail.field.roles}"></dt><dd class="col-sm-8"><span th:each="role : ${user.roles}" class="badge text-bg-secondary me-1" th:text="${role}"></span><span th:if="${#sets.isEmpty(user.roles)}" th:text="#{msg.user-detail.field.roles.empty}"></span></dd></dl><h2 th:text="#{msg.user-detail.section.profileData}"></h2>
+<p th:if="${user.firstName == null}" th:text="#{msg.user-detail.profile.empty}"></p>
+<div th:if="${user.firstName != null}">
+<img th:if="${!#strings.isEmpty(user.profileImage)}" th:src="@{${user.profileImage}}" alt="Avatar" class="img-thumbnail" style="width:120px;height:120px;object-fit:cover;">
+<p th:if="${#strings.isEmpty(user.profileImage)}" th:text="#{msg.user-detail.profile.noImage}"></p>
+<dl class="row">
+<dt class="col-sm-4" th:text="#{msg.user-detail.profile.field.firstName}"></dt><dd class="col-sm-8" th:text="${user.firstName}"></dd>
+<dt class="col-sm-4" th:text="#{msg.user-detail.profile.field.lastName}"></dt><dd class="col-sm-8" th:text="${user.lastName}"></dd>
+<dt class="col-sm-4" th:text="#{msg.user-detail.profile.field.phoneNumber}"></dt><dd class="col-sm-8" th:text="${user.phoneNumber}"></dd>
+<dt class="col-sm-4" th:text="#{msg.user-detail.profile.field.locale}"></dt><dd class="col-sm-8" th:text="${user.locale}"></dd>
+<dt class="col-sm-4" th:text="#{msg.user-detail.profile.field.bio}"></dt><dd class="col-sm-8" th:text="${user.bio}"></dd>
+</dl></div>
+<div class="mt-4"><a class="btn btn-primary" th:href="@{/users/edit(id=${user.id})}" th:text="#{edit}"></a>
+<a class="btn btn-secondary" th:href="@{/users}" th:text="#{back}"></a></div>
+</div></main>
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<div th:replace="~{fragments/scripts :: scripts}"></div>
+</body></html>

@@ -77,3 +77,23 @@ INSERT IGNORE INTO provinces (code, name, region_id) VALUES
 ('50', 'Zaragoza', 2),
 ('51', 'Ceuta', 18),
 ('52', 'Melilla', 18);
+
+INSERT IGNORE INTO users (email, password_hash, active, account_non_locked,
+    last_password_change, password_expires_at, failed_login_attempts,
+    email_verified, must_change_password
+) VALUES
+('admin@app.local', '!', TRUE, TRUE, NOW(), DATE_ADD(NOW(), INTERVAL 3 MONTH), 0, TRUE, FALSE),
+('jdoe@app.local', '!', TRUE, TRUE, NOW(), DATE_ADD(NOW(), INTERVAL 3 MONTH), 1, FALSE, FALSE),
+('maria@app.local', '!', TRUE, TRUE, NOW(), DATE_ADD(NOW(), INTERVAL 3 MONTH), 0, TRUE, TRUE),
+('blockeduser@app.local', '!', FALSE, FALSE, NOW(), DATE_ADD(NOW(), INTERVAL 3 MONTH), 5, FALSE, FALSE);
+INSERT IGNORE INTO roles (name, display_name, description) VALUES
+('ROLE_ADMIN', 'Administrator', 'Acceso total a todas las funcionalidades del sistema'),
+('ROLE_USER', 'User', 'Usuario estándar'),
+('ROLE_MANAGER', 'Manager', 'Usuario gestor de la aplicación tiene acceso a las funcionalidades de gestión de datos');
+-- Asignaciones iniciales exclusivamente para cuentas de ejemplo sin contraseña.
+INSERT IGNORE INTO user_roles (user_id, role_id)
+SELECT u.id, r.id FROM users u
+JOIN roles r ON (u.email = 'admin@app.local' AND r.name = 'ROLE_ADMIN')
+    OR (u.email = 'jdoe@app.local' AND r.name = 'ROLE_USER')
+    OR (u.email = 'maria@app.local' AND r.name = 'ROLE_MANAGER')
+WHERE u.password_hash = '!';

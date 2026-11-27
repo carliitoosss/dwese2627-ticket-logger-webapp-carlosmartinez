@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:replace="~{fragments/head :: head(#{app.title})}"></head>
+<body class="d-flex flex-column min-vh-100">
+<header th:replace="~{fragments/header :: header}"></header>
+<main class="form-page"><div class="form-card">
+<div th:replace="~{fragments/alerts :: alerts}"></div>
+<h1 th:text="${user.id == null} ? #{user.new} : #{user.edit}"></h1>
+<form th:action="${user.id == null} ? @{/users/insert} : @{/users/update}" th:object="${user}" method="post" novalidate>
+<input type="hidden" th:field="*{id}">
+<div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}"><p th:each="error : ${#fields.globalErrors()}" th:text="${error}"></p></div>
+<div class="mb-3"><label class="form-label" for="email" th:text="#{user.email}"></label>
+<input class="form-control" type="email" th:field="*{email}" th:errorclass="is-invalid" maxlength="100" autocomplete="off">
+<div class="invalid-feedback d-block" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></div></div><div class="mb-3"><label for="passwordHash" class="form-label" th:text="#{user.password}"></label>
+<input id="passwordHash" name="passwordHash" type="password" class="form-control" maxlength="500" autocomplete="new-password" th:errorclass="is-invalid">
+<div class="invalid-feedback d-block" th:if="${#fields.hasErrors('passwordHash')}" th:errors="*{passwordHash}"></div>
+<p class="form-text" th:if="${user.id != null}" th:text="#{user.password.keep}"></p></div>
+<div class="row"><div class="col-12"><div class="mb-3"><label class="form-label" for="lastPasswordChange" th:text="#{user.lastPasswordChange}"></label>
+<input class="form-control" type="datetime-local" th:field="*{lastPasswordChange}" th:errorclass="is-invalid" step="1">
+<div class="invalid-feedback d-block" th:if="${#fields.hasErrors('lastPasswordChange')}" th:errors="*{lastPasswordChange}"></div></div></div><div class="col-12"><div class="mb-3"><label class="form-label" for="passwordExpiresAt" th:text="#{user.passwordExpiresAt}"></label>
+<input class="form-control" type="datetime-local" th:field="*{passwordExpiresAt}" th:errorclass="is-invalid" step="1">
+<div class="invalid-feedback d-block" th:if="${#fields.hasErrors('passwordExpiresAt')}" th:errors="*{passwordExpiresAt}"></div></div></div></div>
+<div class="text-danger mb-3" th:if="${#fields.hasErrors('passwordDatesValid')}" th:errors="*{passwordDatesValid}"></div><div class="mb-3"><label class="form-label" for="failedLoginAttempts" th:text="#{user.failedLoginAttempts}"></label>
+<input class="form-control" type="number" th:field="*{failedLoginAttempts}" th:errorclass="is-invalid" min="0" step="1">
+<div class="invalid-feedback d-block" th:if="${#fields.hasErrors('failedLoginAttempts')}" th:errors="*{failedLoginAttempts}"></div></div><div class="row g-2 mb-4"><div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" th:field="*{active}">
+<label class="form-check-label" for="active" th:text="#{user.active}"></label></div></div><div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" th:field="*{accountNonLocked}">
+<label class="form-check-label" for="accountNonLocked" th:text="#{user.accountNonLocked}"></label></div></div><div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" th:field="*{emailVerified}">
+<label class="form-check-label" for="emailVerified" th:text="#{user.emailVerified}"></label></div></div><div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" th:field="*{mustChangePassword}">
+<label class="form-check-label" for="mustChangePassword" th:text="#{user.mustChangePassword}"></label></div></div></div><fieldset class="mb-3"><legend class="fs-5" th:text="#{roles}"></legend>
+<p class="form-text" th:text="#{user.roles.help}"></p>
+<div th:if="${#lists.isEmpty(listRoles)}" class="alert alert-warning">
+<span th:text="#{user.roles.empty}"></span> <a th:href="@{/roles/new}" th:text="#{role.new}"></a></div>
+<label for="roleIds" class="form-label" th:text="#{msg.user-form.roles}"></label>
+<select class="form-select" id="roleIds" th:field="*{roleIds}" multiple th:errorclass="is-invalid">
+<option th:each="role : ${listRoles}" th:value="${role.id}" th:text="${role.displayName + ' (' + role.name + ')'}"></option>
+</select><div class="text-danger mt-2" th:if="${#fields.hasErrors('roleIds')}" th:errors="*{roleIds}"></div>
+</fieldset><div class="mt-4"><button type="submit" class="btn btn-primary" th:text="#{save}"></button>
+<a class="btn btn-secondary" th:href="@{/users}" th:text="#{back}"></a></div></form>
+</div></main>
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<div th:replace="~{fragments/scripts :: scripts}"></div>
+</body></html>

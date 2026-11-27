@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:lang="${#locale.language}">
+
+<head th:replace="~{fragments/head :: head(#{app.title})}"></head>
+
+<body class="d-flex flex-column min-vh-100">
+
+<header th:replace="~{fragments/header :: header}"></header>
+
+<main class="list-page content-wrapper">
+    <div class="list-card">
+
+        <div th:replace="~{fragments/alerts :: alerts}"></div>
+
+        <div class="mb-3">
+            <h1 th:text="#{users}"></h1>
+
+            <a class="btn btn-success"
+               th:href="@{/users/new}"
+               th:text="#{user.new}"></a>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-striped table-bordered align-middle">
+                <thead>
+                <tr>
+                    <th th:with="fieldOrder=${page.sort.getOrderFor('id')}" scope="col"
+                        th:attr="aria-sort=${fieldOrder != null ? (fieldOrder.ascending ? 'ascending' : 'descending') : 'none'}">
+
+                        <a th:href="@{/users(
+                                page=0,
+                                size=${page.size},
+                                sort=${'id,' + (fieldOrder != null and fieldOrder.ascending ? 'desc' : 'asc')}
+                           )}">
+
+                            <span th:text="#{id}"></span>
+
+                            <span aria-hidden="true"
+                                  th:if="${fieldOrder != null}"
+                                  th:text="${fieldOrder.ascending ? '▲' : '▼'}"></span>
+                        </a>
+                    </th>
+
+                    <th th:with="fieldOrder=${page.sort.getOrderFor('email')}" scope="col"
+                        th:attr="aria-sort=${fieldOrder != null ? (fieldOrder.ascending ? 'ascending' : 'descending') : 'none'}">
+
+                        <a th:href="@{/users(
+                                page=0,
+                                size=${page.size},
+                                sort=${'email,' + (fieldOrder != null and fieldOrder.ascending ? 'desc' : 'asc')}
+                           )}">
+
+                            <span th:text="#{user.email}"></span>
+
+                            <span aria-hidden="true"
+                                  th:if="${fieldOrder != null}"
+                                  th:text="${fieldOrder.ascending ? '▲' : '▼'}"></span>
+                        </a>
+                    </th>
+
+                    <th th:with="fieldOrder=${page.sort.getOrderFor('active')}" scope="col"
+                        th:attr="aria-sort=${fieldOrder != null ? (fieldOrder.ascending ? 'ascending' : 'descending') : 'none'}">
+
+                        <a th:href="@{/users(
+                                page=0,
+                                size=${page.size},
+                                sort=${'active,' + (fieldOrder != null and fieldOrder.ascending ? 'desc' : 'asc')}
+                           )}">
+
+                            <span th:text="#{user.active}"></span>
+
+                            <span aria-hidden="true"
+                                  th:if="${fieldOrder != null}"
+                                  th:text="${fieldOrder.ascending ? '▲' : '▼'}"></span>
+                        </a>
+                    </th>
+
+                    <th scope="col" th:text="#{msg.user-list.col.roles}"></th>
+                    <th scope="col" th:text="#{actions}"></th>
+                </tr>
+                </thead>
+
+                <tbody>
+                <tr th:each="item : ${page.content}">
+                    <td th:text="${item.id}"></td>
+                    <td th:text="${item.email}"></td>
+                    <td th:text="${item.active} ? #{yes} : #{no}"></td>
+
+                    <td>
+                        <span th:text="${#sets.isEmpty(item.roles)} ? '-' : ${#strings.setJoin(item.roles, ', ')}"></span>
+                    </td>
+
+                    <td>
+                        <div class="d-flex flex-nowrap align-items-center gap-2 text-nowrap">
+                            <a class="btn btn-sm btn-secondary"
+                               th:href="@{/users/detail(id=${item.id})}"
+                               th:text="#{detail}"></a>
+
+                            <a class="btn btn-sm btn-primary"
+                               th:href="@{/users/edit(id=${item.id})}"
+                               th:text="#{edit}"></a>
+
+                            <form class="delete-form flex-shrink-0"
+                                  th:action="@{/users/delete}"
+                                  method="post"
+                                  th:attr="data-confirm=#{delete.confirm}">
+
+                                <input type="hidden"
+                                       name="id"
+                                       th:value="${item.id}">
+
+                                <button class="btn btn-sm btn-danger"
+                                        type="submit"
+                                        th:text="#{delete}"></button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+
+                <tr th:if="${#lists.isEmpty(page.content)}">
+                    <td colspan="5" th:text="#{empty}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mt-3 mb-3"
+             th:if="${page.totalPages > 0}">
+
+            <span th:text="#{msg.pagination.info(
+                    ${page.number + 1},
+                    ${page.totalPages},
+                    ${page.totalElements}
+                  )}"></span>
+
+            <nav th:aria-label="#{msg.pagination.aria.label}">
+                <ul class="pagination flex-wrap mb-0">
+
+                    <li class="page-item"
+                        th:classappend="${page.first} ? 'disabled'">
+
+                        <a class="page-link"
+                           th:href="@{/users(
+                                page=${page.number - 1},
+                                size=${page.size},
+                                sort=${sortParam}
+                           )}"
+                           th:aria-label="#{msg.pagination.prev}"
+                           th:attr="aria-disabled=${page.first},
+                                    tabindex=${page.first ? -1 : 0}">
+
+                            <span aria-hidden="true">&laquo;</span>
+                        </a>
+                    </li>
+
+                    <li class="page-item"
+                        th:each="i : ${#numbers.sequence(0, page.totalPages - 1)}"
+                        th:classappend="${i == page.number} ? 'active'">
+
+                        <a class="page-link"
+                           th:href="@{/users(
+                                page=${i},
+                                size=${page.size},
+                                sort=${sortParam}
+                           )}"
+                           th:text="${i + 1}"
+                           th:attr="aria-current=${i == page.number ? 'page' : null}"></a>
+                    </li>
+
+                    <li class="page-item"
+                        th:classappend="${page.last} ? 'disabled'">
+
+                        <a class="page-link"
+                           th:href="@{/users(
+                                page=${page.number + 1},
+                                size=${page.size},
+                                sort=${sortParam}
+                           )}"
+                           th:aria-label="#{msg.pagination.next}"
+                           th:attr="aria-disabled=${page.last},
+                                    tabindex=${page.last ? -1 : 0}">
+
+                            <span aria-hidden="true">&raquo;</span>
+                        </a>
+                    </li>
+
+                </ul>
+            </nav>
+        </div>
+
+        <a class="btn btn-secondary"
+           th:href="@{/}"
+           th:text="#{home}"></a>
+
+    </div>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+
+<div th:replace="~{fragments/scripts :: scripts}"></div>
+
+</body>
+</html>

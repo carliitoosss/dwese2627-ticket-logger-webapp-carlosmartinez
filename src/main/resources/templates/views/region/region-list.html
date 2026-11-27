@@ -19,7 +19,7 @@
         </h1>
 
         <!-- Botón para crear una región -->
-        <a th:href="@{/regions/new}"
+        <a th:if="${canEditPlaces}" th:href="@{/regions/new}"
            class="btn btn-success"
            th:text="#{msg.region-list.add}">
             Agregar Nueva Comunidad Autónoma
@@ -37,49 +37,46 @@
                 <thead>
                 <tr>
                     <!-- ID -->
-                    <th>
+                    <th th:with="fieldOrder=${page.sort.getOrderFor('id')}">
                         <a class="text-decoration-none"
                            th:href="@{/regions(
-               page=${currentPage},
-               size=${pageSize},
-               sortField='id',
-               sortDir=${(sortField == 'id') ? reverseSortDir : 'asc'}
+               page=${page.number},
+               size=${page.size},
+               sort=${'id,' + (fieldOrder != null and fieldOrder.ascending ? 'desc' : 'asc')}
            )}">
                             <span th:text="#{msg.region-list.id}"></span>
                             <span class="ms-1"
-                                  th:if="${sortField == 'id'}"
-                                  th:text="${sortDir == 'asc'} ? '▲' : '▼'"></span>
+                                  th:if="${fieldOrder != null}"
+                                  th:text="${fieldOrder.ascending} ? '▲' : '▼'"></span>
                         </a>
                     </th>
 
                     <!-- Código -->
-                    <th>
+                    <th th:with="fieldOrder=${page.sort.getOrderFor('code')}">
                         <a class="text-decoration-none"
                            th:href="@{/regions(
-               page=${currentPage},
-               size=${pageSize},
-               sortField='code',
-               sortDir=${(sortField == 'code') ? reverseSortDir : 'asc'}
+               page=${page.number},
+               size=${page.size},
+               sort=${'code,' + (fieldOrder != null and fieldOrder.ascending ? 'desc' : 'asc')}
            )}">
                             <span th:text="#{msg.region-list.code}"></span>
                             <span class="ms-1"
-                                  th:if="${sortField == 'code'}"
-                                  th:text="${sortDir == 'asc'} ? '▲' : '▼'"></span>
+                                  th:if="${fieldOrder != null}"
+                                  th:text="${fieldOrder.ascending} ? '▲' : '▼'"></span>
                         </a>
                     </th>
 
                     <!-- Nombre -->
-                    <th>
+                    <th th:with="fieldOrder=${page.sort.getOrderFor('name')}">
                         <a class="text-decoration-none"
                            th:href="@{/regions(
-               page=${currentPage},
-               size=${pageSize},
-               sortField='name',
-               sortDir=${(sortField == 'name') ? reverseSortDir : 'asc'} )}">
+               page=${page.number},
+               size=${page.size},
+               sort=${'name,' + (fieldOrder != null and fieldOrder.ascending ? 'desc' : 'asc')} )}">
                             <span th:text="#{msg.region-list.name}"></span>
                             <span class="ms-1"
-                                  th:if="${sortField == 'name'}"
-                                  th:text="${sortDir == 'asc'} ? '▲' : '▼'"></span>
+                                  th:if="${fieldOrder != null}"
+                                  th:text="${fieldOrder.ascending} ? '▲' : '▼'"></span>
                         </a>
                     </th>
 
@@ -88,7 +85,7 @@
                 </thead>
 
                 <tbody>
-                <tr th:each="region : ${listRegions}">
+                <tr th:each="region : ${page.content}">
                     <td th:text="${region.id}"></td>
                     <td th:text="${region.code}"></td>
                     <td th:text="${region.name}"></td>
@@ -101,14 +98,14 @@
 
                         </a>
                         <!-- Editar región -->
-                        <a th:href="@{/regions/edit(id=${region.id})}"
+                        <a th:if="${canEditPlaces}" th:href="@{/regions/edit(id=${region.id})}"
                            class="btn btn-primary btn-sm"
                            th:text="#{msg.region-list.edit}">
                             Editar
                         </a>
 
                         <!-- Eliminar región -->
-                        <form th:action="@{/regions/delete}"
+                        <form th:if="${canEditPlaces}" th:action="@{/regions/delete}"
                               method="post"
                               class="d-inline">
 
@@ -130,12 +127,12 @@
         </div>
         <!-- Paginación -->
         <div class="d-flex justify-content-between align-items-center mt-3"
-             th:if="${totalPages > 0}">
+             th:if="${page.totalPages > 0}">
 
             <!-- Info de página -->
             <div>
                 <!-- "Página X de Y (N registros en total)" -->
-                <span th:text="#{msg.pagination.info(${currentPage} + 1, ${totalPages}, ${totalElements})}"></span>
+                <span th:text="#{msg.pagination.info(${page.number} + 1, ${page.totalPages}, ${page.totalElements})}"></span>
             </div>
 
             <!-- Controles de paginación -->
@@ -144,9 +141,9 @@
 
                     <!-- Botón Anterior -->
                     <li class="page-item"
-                        th:classappend="${currentPage == 0} ? ' disabled'">
+                        th:classappend="${page.first} ? ' disabled'">
                         <a class="page-link"
-                           th:href="@{/regions(page=${currentPage - 1}, size=${pageSize}, sortField=${sortField}, sortDir=${sortDir})}"
+                           th:href="@{/regions(page=${page.number - 1}, size=${page.size}, sort=${sortParam})}"
                            th:aria-label="#{msg.pagination.prev}">
                             <span aria-hidden="true">&laquo;</span>
                         </a>
@@ -154,19 +151,19 @@
 
                     <!-- Números de página -->
                     <li class="page-item"
-                        th:each="i : ${#numbers.sequence(0, totalPages - 1)}"
-                        th:classappend="${i} == ${currentPage} ? ' active'">
+                        th:each="i : ${#numbers.sequence(0, page.totalPages - 1)}"
+                        th:classappend="${i} == ${page.number} ? ' active'">
                         <a class="page-link"
                            th:text="${i + 1}"
-                           th:href="@{/regions(page=${i}, size=${pageSize}, sortField=${sortField}, sortDir=${sortDir})}">
+                           th:href="@{/regions(page=${i}, size=${page.size}, sort=${sortParam})}">
                         </a>
                     </li>
 
                     <!-- Botón Siguiente -->
                     <li class="page-item"
-                        th:classappend="${currentPage == totalPages - 1} ? ' disabled'">
+                        th:classappend="${page.last} ? ' disabled'">
                         <a class="page-link"
-                           th:href="@{/regions(page=${currentPage + 1}, size=${pageSize}, sortField=${sortField}, sortDir=${sortDir})}"
+                           th:href="@{/regions(page=${page.number + 1}, size=${page.size}, sort=${sortParam})}"
                            th:aria-label="#{msg.pagination.next}">
                             <span aria-hidden="true">&raquo;</span>
                         </a>

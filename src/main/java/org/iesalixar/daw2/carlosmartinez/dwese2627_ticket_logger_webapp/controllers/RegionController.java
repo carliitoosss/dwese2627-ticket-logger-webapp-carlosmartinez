@@ -8,6 +8,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.MessageSource;
 import org.springframework.data.domain.*;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -31,40 +32,34 @@ public class RegionController {
     }
 
     @GetMapping
-    public String listRegions(
-            @RequestParam(name = "page", defaultValue = "0") int page,
-            @RequestParam(name = "size", defaultValue = "10") int size,
-            @RequestParam(name = "sortField", defaultValue = "name") String sortField,
-            @RequestParam(name = "sortDir", defaultValue = "asc") String sortDir,
-            Model model, Locale locale) {
-        if (size <= 0) size = 10;
-        page = Math.max(0, Math.min(page, Integer.MAX_VALUE / size));
-        if (!Set.of("id", "code", "name").contains(sortField)) sortField = "name";
-        sortDir = "desc".equalsIgnoreCase(sortDir) ? "desc" : "asc";
-        Sort sort = Sort.by(Sort.Direction.fromString(sortDir), sortField);
-        try {
-            Page<RegionDTO> result = regionService.list(PageRequest.of(page, size, sort));
-            int lastPage = Math.max(0, result.getTotalPages() - 1);
-            if (page > lastPage) {
-                page = lastPage;
-                result = regionService.list(PageRequest.of(page, size, sort));
-            }
-            model.addAttribute("listRegions", result.getContent());
-            model.addAttribute("totalElements", result.getTotalElements());
-            model.addAttribute("totalPages", result.getTotalPages());
-        } catch (Exception e) {
-            logger.error("Error al listar regions", e);
-            model.addAttribute("listRegions", List.of());
-            model.addAttribute("totalElements", 0L);
-            model.addAttribute("totalPages", 0);
-            model.addAttribute("errorMessage", message("list.error", locale));
-            page = 0;
+    public String listRegions(@PageableDefault(size = 10, sort = "name") Pageable pageable,
+            @RequestParam(required = false) String sortField,
+            @RequestParam(required = false) String sortDir, Model model, Locale locale) {
+        Sort.Order order = pageable.getSort().iterator().next();
+        if (sortField != null) {
+            String property = sortField;
+            order = new Sort.Order("desc".equalsIgnoreCase(sortDir) ? Sort.Direction.DESC : Sort.Direction.ASC, property);
         }
-        model.addAttribute("currentPage", page);
-        model.addAttribute("pageSize", size);
-        model.addAttribute("sortField", sortField);
-        model.addAttribute("sortDir", sortDir);
-        model.addAttribute("reverseSortDir", "asc".equals(sortDir) ? "desc" : "asc");
+        if (!Set.of("id", "code", "name").contains(order.getProperty())) {
+            order = Sort.Order.asc("name");
+        }
+        PageRequest request = PageRequest.of(
+                Math.min(pageable.getPageNumber(), Integer.MAX_VALUE / pageable.getPageSize()),
+                pageable.getPageSize(), Sort.by(order));
+        Page<RegionDTO> result;
+        try {
+            result = regionService.list(request);
+            int lastPage = Math.max(0, result.getTotalPages() - 1);
+            if (request.getPageNumber() > lastPage) {
+                result = regionService.list(request.withPage(lastPage));
+            }
+        } catch (Exception e) {
+            logger.error("Error al cargar el listado", e);
+            model.addAttribute("errorMessage", message("list.error", locale));
+            result = Page.empty(request.first());
+        }
+        model.addAttribute("page", result);
+        model.addAttribute("sortParam", order.getProperty() + "," + order.getDirection().name().toLowerCase(Locale.ROOT));
         return "views/region/region-list";
     }
 

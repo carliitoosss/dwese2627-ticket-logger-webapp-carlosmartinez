@@ -41,6 +41,13 @@
                            th:href="@{/provinces}">Provincias</a>
                     </li>
 
+                    <li class="nav-item" th:if="${canManageAccounts}">
+                        <a class="nav-link" th:href="@{/users}" th:text="#{users}">Usuarios</a>
+                    </li>
+                    <li class="nav-item" th:if="${canManageAccounts}">
+                        <a class="nav-link" th:href="@{/roles}" th:text="#{roles}">Roles</a>
+                    </li>
+
                 </ul>
 
                 <!-- Selector de idioma -->
@@ -69,41 +76,21 @@
                     </select>
                 </div>
 
-                <!-- Avatar y menú usuario -->
-                <div class="dropdown text-end">
-
-                    <a href="#"
-                       class="d-block link-body-emphasis text-decoration-none dropdown-toggle"
-                       data-bs-toggle="dropdown" aria-expanded="false">
-
-                        <img th:src="@{/images/avatar.svg}" alt="avatar"
-                             width="40" height="40"
-                             class="rounded-circle border border-2 border-primary-subtle">
-                    </a>
-
-                    <ul class="dropdown-menu dropdown-menu-end text-small shadow">
-                        <li>
-                            <a class="dropdown-item" th:href="@{/profile/edit}">
-                                Editar perfil
-                            </a>
-                        </li>
-
-                        <li>
-                            <a class="dropdown-item" th:href="@{/profile/change-password}">
-                                Cambiar contraseña
-                            </a>
-                        </li>
-
-                        <li><hr class="dropdown-divider"></li>
-
-                        <li>
-                            <a class="dropdown-item text-danger" th:href="@{/logout}">
-                                Cerrar sesión
-                            </a>
-                        </li>
+                <a th:unless="${signedIn}" class="btn btn-outline-light" th:href="@{/login}"
+                   th:text="#{navigation.login}">Iniciar sesión</a>
+                <div th:if="${signedIn}" class="dropdown text-end">
+                    <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown"
+                            aria-expanded="false" th:aria-label="#{msg.userProfile.title}">
+                        <img th:src="@{/images/avatar.svg}" alt="" width="40" height="40" class="rounded-circle">
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" th:href="@{/profile/edit}"
+                               th:text="#{msg.userProfile.title}">Editar perfil</a></li>
+                        <li><form th:action="@{/logout}" method="post">
+                            <button type="submit" class="dropdown-item" th:text="#{navigation.logout}">Cerrar sesión</button>
+                        </form></li>
                     </ul>
-
-                </div>
+            </div>
 
             </div>
         </div>
@@ -134,6 +121,9 @@
             }
 
             // Cambiar el idioma sin perder los demás parámetros de la URL.
+            if (url.pathname.endsWith("/profile/update")) url.pathname = url.pathname.replace(/\/update$/, "/edit");
+            if (/\/(users|roles)\/insert$/.test(url.pathname)) url.pathname = url.pathname.replace(/\/insert$/, "/new");
+            if (/\/(users|roles)\/update$/.test(url.pathname)) url.pathname = url.pathname.replace(/\/update$/, "");
             url.searchParams.set("lang", language);
 
             // Navegar a una dirección que admita GET.

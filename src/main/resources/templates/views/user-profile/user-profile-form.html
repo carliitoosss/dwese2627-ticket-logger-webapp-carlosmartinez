@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:replace="~{fragments/head :: head(#{app.title})}"></head>
+<body class="d-flex flex-column min-vh-100">
+<header th:replace="~{fragments/header :: header}"></header>
+<main class="form-page"><div class="form-card">
+<div th:replace="~{fragments/alerts :: alerts}"></div>
+<div class="text-center mb-3">
+<img th:src="${#strings.isEmpty(userProfileForm.profileImage)} ? @{/images/avatar.svg} : @{${userProfileForm.profileImage}}"
+     alt="Avatar" class="img-thumbnail rounded-circle" style="width:120px;height:120px;object-fit:cover;">
+</div>
+<h1 th:text="#{msg.userProfile.title}"></h1>
+<p th:text="#{msg.userProfile.subtitle}"></p>
+<form th:action="@{/profile/update}" th:object="${userProfileForm}" method="post" enctype="multipart/form-data">
+<div class="mb-3"><label for="email" class="form-label" th:text="#{msg.userProfile.field.email}"></label>
+<input id="email" type="email" class="form-control" th:field="*{email}" readonly></div>
+<div class="mb-3"><label for="firstName" class="form-label" th:text="#{msg.userProfile.field.firstName}"></label>
+<input class="form-control" type="text" th:field="*{firstName}" maxlength="60" th:errorclass="is-invalid"><div class="invalid-feedback d-block" th:if="${#fields.hasErrors('firstName')}" th:errors="*{firstName}"></div></div>
+<div class="mb-3"><label for="lastName" class="form-label" th:text="#{msg.userProfile.field.lastName}"></label>
+<input class="form-control" type="text" th:field="*{lastName}" maxlength="80" th:errorclass="is-invalid"><div class="invalid-feedback d-block" th:if="${#fields.hasErrors('lastName')}" th:errors="*{lastName}"></div></div>
+<div class="mb-3"><label for="phoneNumber" class="form-label" th:text="#{msg.userProfile.field.phoneNumber}"></label>
+<input class="form-control" type="text" th:field="*{phoneNumber}" maxlength="30" th:errorclass="is-invalid"><div class="invalid-feedback d-block" th:if="${#fields.hasErrors('phoneNumber')}" th:errors="*{phoneNumber}"></div></div>
+<div class="mb-3"><label for="bio" class="form-label" th:text="#{msg.userProfile.field.bio}"></label>
+<textarea class="form-control" th:field="*{bio}" maxlength="500" th:errorclass="is-invalid"></textarea><div class="invalid-feedback d-block" th:if="${#fields.hasErrors('bio')}" th:errors="*{bio}"></div></div>
+<div class="mb-3"><label for="locale" class="form-label" th:text="#{msg.userProfile.field.locale}"></label>
+<input class="form-control" type="text" th:field="*{locale}" maxlength="10" th:errorclass="is-invalid"><div class="invalid-feedback d-block" th:if="${#fields.hasErrors('locale')}" th:errors="*{locale}"></div></div>
+<div class="mb-3"><label for="profileImageFile" class="form-label" th:text="#{msg.userProfile.field.profileImageUpload}"></label>
+<input id="profileImageFile" name="profileImageFile" type="file" accept="image/png,image/jpeg,image/gif" class="form-control">
+<p class="form-text" th:text="#{msg.userProfile.field.profileImageUpload.help}"></p></div>
+<button type="submit" class="btn btn-primary" th:text="#{msg.userProfile.action.save}"></button>
+<a class="btn btn-secondary" th:href="@{/}" th:text="#{msg.userProfile.action.back}"></a>
+</form>
+</div></main>
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+<div th:replace="~{fragments/scripts :: scripts}"></div>
+</body></html>
