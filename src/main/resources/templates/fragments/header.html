@@ -76,9 +76,10 @@
                     </select>
                 </div>
 
-                <a th:href="@{/profile/edit}" class="btn btn-outline-light d-inline-flex align-items-center gap-2">
-                    <img th:src="@{/images/avatar.svg}" alt="" width="32" height="32" class="rounded-circle">
-                    <span th:text="#{msg.userProfile.title}">Editar perfil</span>
+                <a th:href="@{/profile/edit}" class="d-inline-flex rounded-circle"
+                   th:aria-label="#{msg.userProfile.title}" th:title="#{msg.userProfile.title}">
+                    <img th:src="@{/images/avatar.svg}" alt="" width="40" height="40"
+                         class="rounded-circle border border-2 border-primary-subtle">
                 </a>
             </div>
         </div>

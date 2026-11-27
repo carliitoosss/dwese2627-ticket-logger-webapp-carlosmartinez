@@ -11,7 +11,7 @@
 </div>
 <h1 th:text="#{msg.userProfile.title}"></h1>
 <p th:text="#{msg.userProfile.subtitle}"></p>
-<form th:action="@{/profile/update}" th:object="${userProfileForm}" method="post" enctype="multipart/form-data">
+<form class="text-start" th:action="@{/profile/update}" th:object="${userProfileForm}" method="post" enctype="multipart/form-data">
 <div class="mb-3"><label for="email" class="form-label" th:text="#{msg.userProfile.field.email}"></label>
 <input id="email" type="email" class="form-control" th:field="*{email}" readonly></div>
 <div class="mb-3"><label for="firstName" class="form-label" th:text="#{msg.userProfile.field.firstName}"></label>
