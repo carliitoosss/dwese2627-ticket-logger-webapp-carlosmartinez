@@ -28,17 +28,17 @@ public class UserProfileServiceImpl implements UserProfileService {
 
     @Override
     @Transactional(readOnly = true)
-    public UserProfileFormDTO getForm(Long userId) {
-        User user = users.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("user", "id", userId));
-        return UserProfileMapper.toFormDto(user, profiles.findById(userId).orElse(null));
+    public UserProfileFormDTO getForm(String email) {
+        User user = users.findByEmailIgnoreCase(email)
+                .orElseThrow(() -> new ResourceNotFoundException("user", "email", email));
+        return UserProfileMapper.toFormDto(user, profiles.findById(user.getId()).orElse(null));
     }
 
     @Override
-    public void updateProfile(Long userId, UserProfileFormDTO dto, MultipartFile file) {
-        User user = users.findOneById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("user", "id", userId));
-        UserProfile profile = profiles.findById(userId).orElse(null);
+    public void updateProfile(String email, UserProfileFormDTO dto, MultipartFile file) {
+        User user = users.findOneByEmailIgnoreCase(email)
+                .orElseThrow(() -> new ResourceNotFoundException("user", "email", email));
+        UserProfile profile = profiles.findById(user.getId()).orElse(null);
         String oldImage = profile == null ? null : profile.getProfileImage();
         dto.setProfileImage(oldImage);
         if (file != null && !file.isEmpty()) {

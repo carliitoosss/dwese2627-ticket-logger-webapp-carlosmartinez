@@ -19,7 +19,7 @@
         </h1>
 
         <!-- Botón para añadir una provincia -->
-        <a th:if="${canEditPlaces}" th:href="@{/provinces/new}"
+        <a th:href="@{/provinces/new}"
            class="btn btn-success"
            th:text="#{msg.province-list.add}">
             Añadir nueva provincia
@@ -120,14 +120,14 @@
                         </a>
 
                         <!-- Editar provincia -->
-                        <a th:if="${canEditPlaces}" th:href="@{/provinces/edit(id=${province.id})}"
+                        <a th:href="@{/provinces/edit(id=${province.id})}"
                            class="btn btn-primary btn-sm"
                            th:text="#{msg.province-list.edit}">
                             Editar
                         </a>
 
                         <!-- Eliminar provincia -->
-                        <form th:if="${canEditPlaces}" th:action="@{/provinces/delete}"
+                        <form th:action="@{/provinces/delete}"
                               method="post"
                               class="d-inline">
 

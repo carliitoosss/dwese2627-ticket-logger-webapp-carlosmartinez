@@ -4,8 +4,6 @@ import org.iesalixar.daw2.carlosmartinez.dwese2627_ticket_logger_webapp.dtos.Use
 import org.iesalixar.daw2.carlosmartinez.dwese2627_ticket_logger_webapp.services.UserProfileService;
 import org.iesalixar.daw2.carlosmartinez.dwese2627_ticket_logger_webapp.exceptions.*;
 import jakarta.validation.Valid;
-import org.iesalixar.daw2.carlosmartinez.dwese2627_ticket_logger_webapp.config.SecurityConfig.Account;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.WebDataBinder;
 import org.springframework.context.MessageSource;
 import org.springframework.stereotype.Controller;
@@ -21,6 +19,7 @@ import java.util.Locale;
 @Controller
 @RequestMapping("/profile")
 public class UserProfileController {
+    private static final String DEMO_PROFILE_EMAIL = "admin@app.local";
     private static final Logger logger = LoggerFactory.getLogger(UserProfileController.class);
     private final UserProfileService service;
     private final MessageSource messages;
@@ -31,10 +30,10 @@ public class UserProfileController {
     }
 
     @GetMapping("/edit")
-    public String showProfileForm(@AuthenticationPrincipal Account account, Model model, Locale locale) {
+    public String showProfileForm(Model model, Locale locale) {
         model.addAttribute("userProfileForm", new UserProfileFormDTO());
         try {
-            model.addAttribute("userProfileForm", service.getForm(account.getId()));
+            model.addAttribute("userProfileForm", service.getForm(DEMO_PROFILE_EMAIL));
         } catch (ResourceNotFoundException e) {
             model.addAttribute("errorMessage", messages.getMessage("error.notfound.description", null, locale));
         } catch (Exception e) {
@@ -46,16 +45,16 @@ public class UserProfileController {
     @PostMapping("/update")
     public String updateProfile(@Valid @ModelAttribute("userProfileForm") UserProfileFormDTO dto, BindingResult result,
             @RequestParam(value = "profileImageFile", required = false) MultipartFile profileImageFile,
-            @AuthenticationPrincipal Account account, RedirectAttributes redirect, Locale locale) {
+            RedirectAttributes redirect, Locale locale) {
         String key;
         try {
             if (result.hasErrors()) {
-                UserProfileFormDTO current = service.getForm(account.getId());
+                UserProfileFormDTO current = service.getForm(DEMO_PROFILE_EMAIL);
                 dto.setEmail(current.getEmail());
                 dto.setProfileImage(current.getProfileImage());
                 return "views/user-profile/user-profile-form";
             }
-            service.updateProfile(account.getId(), dto, profileImageFile);
+            service.updateProfile(DEMO_PROFILE_EMAIL, dto, profileImageFile);
             redirect.addFlashAttribute("successMessage", messages.getMessage("msg.userProfile.success", null, locale));
             return "redirect:/profile/edit";
         } catch (ResourceNotFoundException e) {

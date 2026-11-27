@@ -19,7 +19,7 @@
         </h1>
 
         <!-- Botón para crear una región -->
-        <a th:if="${canEditPlaces}" th:href="@{/regions/new}"
+        <a th:href="@{/regions/new}"
            class="btn btn-success"
            th:text="#{msg.region-list.add}">
             Agregar Nueva Comunidad Autónoma
@@ -98,14 +98,14 @@
 
                         </a>
                         <!-- Editar región -->
-                        <a th:if="${canEditPlaces}" th:href="@{/regions/edit(id=${region.id})}"
+                        <a th:href="@{/regions/edit(id=${region.id})}"
                            class="btn btn-primary btn-sm"
                            th:text="#{msg.region-list.edit}">
                             Editar
                         </a>
 
                         <!-- Eliminar región -->
-                        <form th:if="${canEditPlaces}" th:action="@{/regions/delete}"
+                        <form th:action="@{/regions/delete}"
                               method="post"
                               class="d-inline">
 

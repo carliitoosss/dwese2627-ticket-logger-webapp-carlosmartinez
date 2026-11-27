@@ -41,10 +41,10 @@
                            th:href="@{/provinces}">Provincias</a>
                     </li>
 
-                    <li class="nav-item" th:if="${canManageAccounts}">
+                    <li class="nav-item">
                         <a class="nav-link" th:href="@{/users}" th:text="#{users}">Usuarios</a>
                     </li>
-                    <li class="nav-item" th:if="${canManageAccounts}">
+                    <li class="nav-item">
                         <a class="nav-link" th:href="@{/roles}" th:text="#{roles}">Roles</a>
                     </li>
 
@@ -76,22 +76,10 @@
                     </select>
                 </div>
 
-                <a th:unless="${signedIn}" class="btn btn-outline-light" th:href="@{/login}"
-                   th:text="#{navigation.login}">Iniciar sesión</a>
-                <div th:if="${signedIn}" class="dropdown text-end">
-                    <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown"
-                            aria-expanded="false" th:aria-label="#{msg.userProfile.title}">
-                        <img th:src="@{/images/avatar.svg}" alt="" width="40" height="40" class="rounded-circle">
-                    </button>
-                    <ul class="dropdown-menu dropdown-menu-end">
-                        <li><a class="dropdown-item" th:href="@{/profile/edit}"
-                               th:text="#{msg.userProfile.title}">Editar perfil</a></li>
-                        <li><form th:action="@{/logout}" method="post">
-                            <button type="submit" class="dropdown-item" th:text="#{navigation.logout}">Cerrar sesión</button>
-                        </form></li>
-                    </ul>
-            </div>
-
+                <a th:href="@{/profile/edit}" class="btn btn-outline-light d-inline-flex align-items-center gap-2">
+                    <img th:src="@{/images/avatar.svg}" alt="" width="32" height="32" class="rounded-circle">
+                    <span th:text="#{msg.userProfile.title}">Editar perfil</span>
+                </a>
             </div>
         </div>
     </nav>
