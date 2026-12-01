@@ -7,7 +7,6 @@ import org.iesalixar.daw2.carlosmartinez.dwese2627_ticket_logger_webapp.exceptio
 import org.iesalixar.daw2.carlosmartinez.dwese2627_ticket_logger_webapp.mappers.UserMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.crypto.password.Pbkdf2PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.domain.*;
 import java.time.LocalDateTime;
@@ -18,12 +17,14 @@ import java.util.*;
 public class UserServiceImpl implements UserService {
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
-    private final PasswordEncoder passwordEncoder = Pbkdf2PasswordEncoder.defaultsForSpringSecurity_v5_8();
+    private final PasswordEncoder passwordEncoder;
 
-    public UserServiceImpl(UserRepository userRepository, RoleRepository roleRepository) {
+    public UserServiceImpl(UserRepository userRepository, RoleRepository roleRepository, PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
+        this.passwordEncoder = passwordEncoder;
     }
+
     @Override @Transactional(readOnly = true)
     public Page<UserDTO> list(Pageable pageable) {
         return userRepository.findAll(pageable).map(UserMapper::toDTO);

@@ -27,7 +27,7 @@ public class Province {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     // Identificador único de la provincia.
     private Long id;
-
+    
     // Código de la provincia.
     @Column(name = "code", nullable = false,length = 2)
     private String code;
