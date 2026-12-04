@@ -58,3 +58,19 @@ CREATE TABLE IF NOT EXISTS user_profiles (
     CONSTRAINT fk_user_profiles_user FOREIGN KEY (user_id) REFERENCES users(id)
         ON DELETE CASCADE ON UPDATE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS password_reset_tokens (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    token_hash VARCHAR(64) NOT NULL,
+    expires_at DATETIME NOT NULL,
+    used_at DATETIME NULL,
+    created_at DATETIME NOT NULL,
+    request_ip VARCHAR(45) NULL,
+    user_agent VARCHAR(255) NULL,
+
+    CONSTRAINT fk_prt_user FOREIGN KEY (user_id) REFERENCES users(id),
+    INDEX idx_prt_user_id (user_id),
+    INDEX idx_prt_token_hash (token_hash),
+    INDEX idx_prt_expires_at (expires_at)
+);

@@ -50,6 +50,16 @@
 
                 </ul>
 
+                <!-- Usuario autenticado -->
+                <div class="d-none d-lg-flex align-items-center me-3"
+                     sec:authorize="isAuthenticated()">
+
+                    <span class="small text-secondary me-1">Bienvenido,</span>
+
+                    <span class="small fw-semibold text-primary"
+                          sec:authentication="name"></span>
+                </div>
+
                 <!-- Selector de idioma -->
                 <div class="d-flex align-items-center me-lg-3 mb-3 mb-lg-0">
 

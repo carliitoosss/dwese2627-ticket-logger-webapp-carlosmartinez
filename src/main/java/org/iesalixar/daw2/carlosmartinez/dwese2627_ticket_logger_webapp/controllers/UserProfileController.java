@@ -14,26 +14,30 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import java.security.Principal;
 import java.util.Locale;
 
 @Controller
 @RequestMapping("/profile")
 public class UserProfileController {
-    private static final String DEMO_PROFILE_EMAIL = "admin@app.local";
     private static final Logger logger = LoggerFactory.getLogger(UserProfileController.class);
     private final UserProfileService service;
     private final MessageSource messages;
-    public UserProfileController(UserProfileService service, MessageSource messages) { this.service = service; this.messages = messages; }
+    public UserProfileController(UserProfileService service, MessageSource messages) {
+        this.service = service;
+        this.messages = messages;
+    }
     @InitBinder("userProfileForm")
     void bindProfile(WebDataBinder binder) {
         binder.setAllowedFields("firstName", "lastName", "phoneNumber", "bio", "locale");
     }
 
     @GetMapping("/edit")
-    public String showProfileForm(Model model, Locale locale) {
+    public String showProfileForm(Model model, Locale locale, Principal principal) {
         model.addAttribute("userProfileForm", new UserProfileFormDTO());
         try {
-            model.addAttribute("userProfileForm", service.getForm(DEMO_PROFILE_EMAIL));
+            model.addAttribute("userProfileForm", service.getForm(principal.getName()));
         } catch (ResourceNotFoundException e) {
             model.addAttribute("errorMessage", messages.getMessage("error.notfound.description", null, locale));
         } catch (Exception e) {
@@ -45,16 +49,16 @@ public class UserProfileController {
     @PostMapping("/update")
     public String updateProfile(@Valid @ModelAttribute("userProfileForm") UserProfileFormDTO dto, BindingResult result,
             @RequestParam(value = "profileImageFile", required = false) MultipartFile profileImageFile,
-            RedirectAttributes redirect, Locale locale) {
+                RedirectAttributes redirect, Locale locale, Principal principal) {
         String key;
         try {
             if (result.hasErrors()) {
-                UserProfileFormDTO current = service.getForm(DEMO_PROFILE_EMAIL);
+                UserProfileFormDTO current = service.getForm(principal.getName());
                 dto.setEmail(current.getEmail());
                 dto.setProfileImage(current.getProfileImage());
                 return "views/user-profile/user-profile-form";
             }
-            service.updateProfile(DEMO_PROFILE_EMAIL, dto, profileImageFile);
+            service.updateProfile(principal.getName(), dto, profileImageFile);
             redirect.addFlashAttribute("successMessage", messages.getMessage("msg.userProfile.success", null, locale));
             return "redirect:/profile/edit";
         } catch (ResourceNotFoundException e) {

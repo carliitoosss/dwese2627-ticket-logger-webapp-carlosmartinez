@@ -8,6 +8,12 @@
     <div class="form-card">
         <h1>Iniciar sesión</h1>
 
+        <div th:if="${successMessage}" th:text="${successMessage}"
+             class="alert alert-success" role="status"></div>
+
+        <div th:if="${errorMessage}" th:text="${errorMessage}"
+             class="alert alert-danger" role="alert"></div>
+
         <div th:if="${param.error != null}" class="alert alert-danger" role="alert">
             Usuario o contraseña incorrectos.
         </div>
@@ -28,6 +34,15 @@
             </div>
             <button type="submit" class="btn btn-primary">Entrar</button>
         </form>
+
+        <a th:href="@{/auth/forgot-password}" class="d-block mt-3">
+            ¿Olvidaste tu contraseña?
+        </a>
+
+        <a th:href="@{/oauth2/authorization/github}" class="btn btn-dark w-100 mt-3">
+            <i class="bi bi-github" aria-hidden="true"></i>
+            Iniciar sesión con GitHub
+        </a>
     </div>
 </main>
 

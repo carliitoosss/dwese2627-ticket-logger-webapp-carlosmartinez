@@ -11,6 +11,8 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
+import org.iesalixar.daw2.carlosmartinez.dwese2627_ticket_logger_webapp.handlers.CustomOAuth2FailureHandler;
+import org.iesalixar.daw2.carlosmartinez.dwese2627_ticket_logger_webapp.services.GitHubOAuth2UserService;
 
 @Configuration
 @EnableWebSecurity
@@ -18,10 +20,13 @@ import org.springframework.security.web.SecurityFilterChain;
 public class SecurityConfig {
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, GitHubOAuth2UserService gitHubOAuth2UserService,
+            CustomOAuth2FailureHandler customOAuth2FailureHandler) throws Exception {
         return http
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/", "/hello", "/css/**", "/js/**", "/images/**")
+                        .permitAll()
+                        .requestMatchers("/auth/forgot-password", "/auth/forgot", "/auth/reset-password")
                         .permitAll()
                         .requestMatchers("/users", "/users/**", "/roles", "/roles/**")
                         .hasRole("ADMIN")
@@ -34,6 +39,12 @@ public class SecurityConfig {
                         .anyRequest().authenticated())
                 .formLogin(form -> form
                         .loginPage("/login")
+                        .defaultSuccessUrl("/", true)
+                        .permitAll())
+                .oauth2Login(oauth2 -> oauth2
+                        .loginPage("/login")
+                        .userInfoEndpoint(userInfo -> userInfo.userService(gitHubOAuth2UserService))
+                        .failureHandler(customOAuth2FailureHandler)
                         .defaultSuccessUrl("/", true)
                         .permitAll())
                 .build();

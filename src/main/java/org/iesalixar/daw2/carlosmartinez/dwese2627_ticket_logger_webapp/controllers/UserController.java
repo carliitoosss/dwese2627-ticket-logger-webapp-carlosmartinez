@@ -29,7 +29,11 @@ public class UserController {
         this.service = service; this.messages = messages; this.roleService = roleService;
     }
     @InitBinder("user")
-    public void initBinder(WebDataBinder binder) { binder.setAllowedFields("id", "email", "passwordHash", "active", "accountNonLocked", "lastPasswordChange", "passwordExpiresAt", "failedLoginAttempts", "emailVerified", "mustChangePassword", "roleIds", "roleIds[*]"); }
+    public void initBinder(WebDataBinder binder) {
+        binder.setAllowedFields("id", "email", "passwordHash", "active", "accountNonLocked", "lastPasswordChange", "passwordExpiresAt",
+                "failedLoginAttempts", "emailVerified", "mustChangePassword", "roleIds", "roleIds[*]"
+        );
+    }
     @GetMapping
     public String listUsers(@PageableDefault(size = 10, sort = "email") Pageable pageable,
             @RequestParam(required = false) String sortField,
@@ -154,5 +158,7 @@ public class UserController {
         model.addAttribute("listRoles", roleService.listAll());
         return "views/user/user-form";
     }
-    private String message(String key, Locale locale) { return messages.getMessage(key, null, locale); }
+    private String message(String key, Locale locale) {
+        return messages.getMessage(key, null, locale);
+    }
 }

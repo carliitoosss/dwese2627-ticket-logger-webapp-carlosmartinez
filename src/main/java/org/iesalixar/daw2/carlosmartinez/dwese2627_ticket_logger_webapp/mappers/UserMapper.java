@@ -78,9 +78,6 @@ public class UserMapper {
         dto.setId(entity.getId());
         dto.setEmail(entity.getEmail());
 
-        // La contraseña almacenada no se envía al formulario.
-        dto.setPasswordHash(null);
-
         dto.setActive(entity.isActive());
         dto.setAccountNonLocked(entity.isAccountNonLocked());
         dto.setLastPasswordChange(entity.getLastPasswordChange());
